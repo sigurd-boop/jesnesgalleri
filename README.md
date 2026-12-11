@@ -27,6 +27,8 @@ npm run build
 
 Open [http://localhost:5173](http://localhost:5173)
 
+The Vite dev server proxies API requests to `https://jesnes.art` by default. To use a locally running backend instead, start Vite with `BACKEND_PROXY_TARGET=http://localhost:5258 npm run dev`. Admin actions use whichever backend the proxy targets.
+
 ### Backend
 
 ```bash
@@ -55,8 +57,8 @@ VITE_FIREBASE_STORAGE_BUCKET="your-bucket.appspot.com"
 VITE_FIREBASE_MESSAGING_SENDER_ID="your-sender-id"
 VITE_FIREBASE_APP_ID="your-app-id"
 
-# API Configuration
-VITE_API_BASE_URL="http://localhost:5258"
+# Optional: set this only to bypass the Vite API proxy
+# VITE_API_BASE_URL="http://localhost:5258"
 
 # Admin Configuration
 VITE_FIREBASE_ADMIN_EMAILS="admin@example.com"
