@@ -60,8 +60,11 @@ const AdminDashboard = () => {
       },
     );
     unsubscribeRef.current = unsubscribe;
-    return unsubscribe;
-  });
+    return () => {
+      unsubscribeRef.current?.();
+      unsubscribeRef.current = null;
+    };
+  }, []);
 
   const isEditing = useMemo(() => Boolean(formState.id), [formState.id]);
 
