@@ -7,6 +7,7 @@ type Floating3DCardProps = {
   description?: string;
   images: string[];
   actionLabel?: string;
+  motionTiltEnabled?: boolean;
 };
 
 export const Floating3DCard = ({
@@ -14,6 +15,7 @@ export const Floating3DCard = ({
   description,
   images,
   actionLabel = 'View gallery',
+  motionTiltEnabled = false,
 }: Floating3DCardProps) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
@@ -56,8 +58,10 @@ export const Floating3DCard = ({
     };
   }, [previewOpen]);
 
-  // Optimized mouse move handler with RAF throttling
-  const handleMouseMove = useCallback((event: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
+  // Keep the hover tilt on mouse/pen only; touch movement is handled by the device sensor.
+  const handlePointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return;
+
     const card = cardRef.current;
     if (!card) return;
 
@@ -92,6 +96,53 @@ export const Floating3DCard = ({
     });
   }, []);
 
+  useEffect(() => {
+    if (!motionTiltEnabled) return;
+
+    const card = cardRef.current;
+    if (!card) return;
+
+    let initialBeta: number | null = null;
+    let initialGamma: number | null = null;
+    card.style.transition = 'transform 100ms ease-out';
+
+    const handleDeviceOrientation = (event: DeviceOrientationEvent) => {
+      if (event.beta === null || event.gamma === null) return;
+
+      if (initialBeta === null || initialGamma === null) {
+        initialBeta = event.beta;
+        initialGamma = event.gamma;
+        return;
+      }
+
+      const clampRotation = (value: number) => Math.max(-8, Math.min(8, value));
+      const rotateX = clampRotation((event.beta - initialBeta) * 0.45);
+      const rotateY = clampRotation((initialGamma - event.gamma) * 0.45);
+
+      if (requestRef.current !== null) {
+        cancelAnimationFrame(requestRef.current);
+      }
+
+      requestRef.current = requestAnimationFrame(() => {
+        card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`;
+        card.style.willChange = 'transform';
+      });
+    };
+
+    window.addEventListener('deviceorientation', handleDeviceOrientation, { passive: true });
+
+    return () => {
+      window.removeEventListener('deviceorientation', handleDeviceOrientation);
+      if (requestRef.current !== null) {
+        cancelAnimationFrame(requestRef.current);
+        requestRef.current = null;
+      }
+      card.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+      card.style.willChange = 'transform';
+      card.style.transition = '';
+    };
+  }, [motionTiltEnabled]);
+
   const showPreview = useCallback(() => {
     setPreviewOpen(true);
     
@@ -107,6 +158,12 @@ export const Floating3DCard = ({
     }
   }, []);
 
+  const handleCardKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    showPreview();
+  }, [showPreview]);
+
   // Cleanup RAF on unmount
   useEffect(() => {
     return () => {
@@ -121,8 +178,13 @@ export const Floating3DCard = ({
       <div className="flex w-full justify-center px-2 sm:px-4" style={{ perspective: '1000px' }}>
         <div
           ref={cardRef}
-          onMouseMove={handleMouseMove}
-          onMouseLeave={handleMouseLeave}
+          role="button"
+          tabIndex={0}
+          aria-label={`${actionLabel}: ${title}`}
+          onClick={showPreview}
+          onKeyDown={handleCardKeyDown}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={handleMouseLeave}
           className="group relative w-full rounded-3xl border border-white/40 bg-white/80 p-6 text-left shadow-lg transition-transform duration-300 ease-out dark:border-white/20 dark:bg-[#111111]"
           style={{
             transformStyle: 'preserve-3d',
@@ -161,14 +223,10 @@ export const Floating3DCard = ({
             />
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-4" style={{ transform: 'translateZ(30px)' }}>
-            <button
-              type="button"
-              onClick={showPreview}
-              className="rounded-full border border-slate-300 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-slate-700 transition hover:bg-slate-900 hover:text-slate-950"
-            >
+          <div className="mt-6" style={{ transform: 'translateZ(30px)' }}>
+            <span className="inline-flex rounded-full border border-slate-300 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-slate-700 transition group-hover:bg-slate-900 group-hover:text-slate-950 dark:border-white/30 dark:text-white">
               {actionLabel}
-            </button>
+            </span>
           </div>
         </div>
       </div>
@@ -176,6 +234,9 @@ export const Floating3DCard = ({
       {previewOpen ? (
         <div
           ref={modalRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${title} image viewer`}
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 backdrop-blur-sm p-4"
           onClick={handleBackdropClick}
           style={{
@@ -209,17 +270,21 @@ export const Floating3DCard = ({
             }
           `}</style>
 
-          <div className="relative w-full h-full sm:h-auto sm:max-h-[90vh] max-w-6xl flex flex-col justify-center">
-            {/* Close Button */}
-            <button
-              type="button"
-              onClick={() => setPreviewOpen(false)}
-              className="absolute top-0 right-0 z-50 rounded-full bg-black/50 border border-white/20 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white transition hover:bg-white/20 sm:-top-12 sm:right-0 sm:bg-transparent sm:border-white/60"
-              aria-label="Close preview"
-            >
-              Close ×
-            </button>
+          <button
+            type="button"
+            onClick={() => setPreviewOpen(false)}
+            className="absolute z-[110] flex h-12 w-12 items-center justify-center rounded-full border border-white/30 bg-black/75 text-3xl leading-none text-white shadow-lg transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            style={{
+              top: 'max(1rem, env(safe-area-inset-top))',
+              right: 'max(1rem, env(safe-area-inset-right))',
+            }}
+            aria-label="Close image viewer"
+            title="Close image viewer"
+          >
+            ×
+          </button>
 
+          <div className="relative w-full h-full sm:h-auto sm:max-h-[90vh] max-w-6xl flex flex-col justify-center">
             {/* Gallery Container */}
             <div className="w-full h-full sm:h-auto rounded-none sm:rounded-xl overflow-hidden flex items-center justify-center">
               <ImageGallery

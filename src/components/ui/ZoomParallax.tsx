@@ -1,12 +1,5 @@
-import {
-  motion,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-  type MotionValue,
-} from 'framer-motion';
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
+import { useEffect, useRef, useState, useMemo } from 'react';
 
 import { cn } from '../../lib/cn';
 
@@ -14,110 +7,18 @@ export type ZoomParallaxImage = {
   id?: string;
   src: string;
   alt?: string;
-  highQualitySrc?: string; // High quality version for the main image
+  highQualitySrc?: string;
 };
 
-type Layout = { box: CSSProperties; scale: number; mobileScale: number };
-
-// Index 0 is the hero image in the centre. It scales to 4x of 25vw/25vh so it
-// ends up exactly full-screen. The others sit around it and get pushed off-screen.
-const LAYOUTS: Layout[] = [
-  { box: {}, scale: 4, mobileScale: 4 },
-  { box: { top: '-30vh', left: '5vw', height: '30vh', width: '35vw' }, scale: 4.1, mobileScale: 3.8 },
-  { box: { top: '-10vh', left: '-25vw', height: '45vh', width: '20vw' }, scale: 4.8, mobileScale: 4.2 },
-  { box: { left: '27.5vw', height: '25vh', width: '25vw' }, scale: 4.1, mobileScale: 3.8 },
-  { box: { top: '27.5vh', left: '5vw', height: '25vh', width: '20vw' }, scale: 4.8, mobileScale: 4.2 },
-  { box: { top: '27.5vh', left: '-22.5vw', height: '25vh', width: '30vw' }, scale: 5.4, mobileScale: 4.8 },
-  { box: { top: '22.5vh', left: '25vw', height: '15vh', width: '15vw' }, scale: 4.1, mobileScale: 3.8 },
+const positionClasses = [
+  '',
+  '[&>div]:!-top-[30vh] [&>div]:!left-[5vw] [&>div]:!h-[30vh] [&>div]:!w-[35vw]',
+  '[&>div]:!-top-[10vh] [&>div]:!-left-[25vw] [&>div]:!h-[45vh] [&>div]:!w-[20vw]',
+  '[&>div]:!left-[27.5vw] [&>div]:!h-[25vh] [&>div]:!w-[25vw]',
+  '[&>div]:!top-[27.5vh] [&>div]:!left-[5vw] [&>div]:!h-[25vh] [&>div]:!w-[20vw]',
+  '[&>div]:!top-[27.5vh] [&>div]:!-left-[22.5vw] [&>div]:!h-[25vh] [&>div]:!w-[30vw]',
+  '[&>div]:!top-[22.5vh] [&>div]:!left-[25vw] [&>div]:!h-[15vh] [&>div]:!w-[15vw]',
 ];
-
-const BASE_RADIUS = 28; // px, corner radius of the images at rest
-const ZOOM_END = 0.8; // the zoom finishes here; the remaining scroll is a calm "hold"
-
-const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-
-const displaySrc = (img: ZoomParallaxImage, index: number) =>
-  (index === 0 && img.highQualitySrc ? img.highQualitySrc : img.src) || '/placeholder.svg';
-
-type LayerProps = {
-  image: ZoomParallaxImage;
-  index: number;
-  imageKey: string;
-  zoom: MotionValue<number>;
-  isMobile: boolean;
-  ready: boolean;
-  reduceMotion: boolean;
-  onImageReady: (imageKey: string) => void;
-};
-
-const ParallaxLayer = ({
-  image,
-  index,
-  imageKey,
-  zoom,
-  isMobile,
-  ready,
-  reduceMotion,
-  onImageReady,
-}: LayerProps) => {
-  const layout = LAYOUTS[index % LAYOUTS.length];
-  const isHero = index === 0;
-  const target = isMobile ? layout.mobileScale : layout.scale;
-
-  const scale = useTransform(zoom, [0, 1], [1, target]);
-
-  // The surrounding images fade out as they leave the screen, and fade back in
-  // softly on the way up, so nothing pops in from the edges.
-  const opacity = useTransform(zoom, [0.45, 0.9], [1, isHero ? 1 : 0]);
-
-  // The hero image's corners go from rounded to sharp as it fills the screen.
-  // Divided by the current scale so the radius you see changes evenly.
-  const borderRadius = useTransform(zoom, (z) => {
-    const visible = isHero ? BASE_RADIUS * (1 - Math.min(z / 0.92, 1)) : BASE_RADIUS;
-    return `${visible / (1 + (target - 1) * z)}px`;
-  });
-
-  return (
-    <motion.div
-      style={{ scale, opacity }}
-      className="absolute inset-0 flex items-center justify-center"
-    >
-      <motion.div
-        className={cn(
-          'relative h-[25vh] w-[25vw] overflow-hidden',
-          isHero ? 'shadow-2xl shadow-black/30' : 'shadow-xl shadow-black/25',
-        )}
-        style={{ ...layout.box, borderRadius }}
-        initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 28, scale: 0.92 }}
-        animate={
-          ready
-            ? reduceMotion
-              ? { opacity: 1 }
-              : { opacity: 1, y: 0, scale: 1 }
-            : undefined
-        }
-        transition={{
-          duration: reduceMotion ? 0.3 : 1.1,
-          ease: [0.22, 1, 0.36, 1],
-          // Hero first, then the rest ripple outward.
-          delay: reduceMotion ? 0 : isHero ? 0 : 0.15 + index * 0.07,
-        }}
-      >
-        <img
-          src={displaySrc(image, index)}
-          alt={image.alt || 'Jesné gallery parallax'}
-          className="h-full w-full object-cover"
-          loading={isHero ? 'eager' : 'lazy'}
-          decoding="async"
-          fetchPriority={isHero ? 'high' : 'auto'}
-          draggable={false}
-          onLoad={() => onImageReady(imageKey)}
-          onError={() => onImageReady(imageKey)}
-        />
-      </motion.div>
-    </motion.div>
-  );
-};
 
 const ZoomParallax = ({
   images,
@@ -130,57 +31,79 @@ const ZoomParallax = ({
   className?: string;
   height?: number;
   mobileHeight?: number;
-  /** Called once every image has loaded and the entrance animation has started. */
   onReady?: () => void;
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const reduceMotion = useReducedMotion() ?? false;
   const [viewportWidth, setViewportWidth] = useState(() =>
     typeof window === 'undefined' ? 1024 : window.innerWidth,
   );
-  const [loadState, setLoadState] = useState<{ key: string; loaded: Set<string> }>({
-    key: '',
-    loaded: new Set(),
-  });
-
+  const [imagesLoaded, setImagesLoaded] = useState(false);
+  const loadCountRef = useRef(0);
   const onReadyRef = useRef(onReady);
+  const readySourceRef = useRef<string | null>(null);
   onReadyRef.current = onReady;
 
-  const imageSources = useMemo(() => images.map(displaySrc), [images]);
-  const imageKeys = useMemo(
-    () => images.map((image, index) => `${image.id ?? image.src}-${index}`),
+  const imageSources = useMemo(
+    () => images.map((image, index) => (index === 0 && image.highQualitySrc ? image.highQualitySrc : image.src)),
     [images],
   );
-  const sourceKey = useMemo(
-    () => imageSources.map((src, index) => `${imageKeys[index]}:${src}`).join('|'),
-    [imageKeys, imageSources],
-  );
-
-  const onImageReady = useCallback(
-    (imageKey: string) => {
-      setLoadState((current) => {
-        const loaded = current.key === sourceKey ? current.loaded : new Set<string>();
-        if (loaded.has(imageKey)) return current;
-
-        const nextLoaded = new Set(loaded);
-        nextLoaded.add(imageKey);
-        return { key: sourceKey, loaded: nextLoaded };
-      });
-    },
-    [sourceKey],
-  );
-
-  const ready =
-    sourceKey.length > 0 &&
-    loadState.key === sourceKey &&
-    imageKeys.every((imageKey) => loadState.loaded.has(imageKey));
-  const readyKeyRef = useRef<string | null>(null);
+  const sourceKey = useMemo(() => imageSources.join('|'), [imageSources]);
 
   useEffect(() => {
-    if (!ready || readyKeyRef.current === sourceKey) return;
-    readyKeyRef.current = sourceKey;
+    let cancelled = false;
+
+    if (!images.length) {
+      setImagesLoaded(true);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setImagesLoaded(false);
+    loadCountRef.current = 0;
+    const numImages = images.length;
+
+    const handleLoadEnd = () => {
+      if (cancelled) return;
+      loadCountRef.current++;
+      if (loadCountRef.current === numImages) {
+        setImagesLoaded(true);
+      }
+    };
+
+    const imagePromises = imageSources.map((src) => {
+      if (!src) return Promise.resolve();
+
+      return new Promise<void>((resolve) => {
+        const img = new Image();
+        let finished = false;
+        const onFinish = () => {
+          if (finished) return;
+          finished = true;
+          handleLoadEnd();
+          resolve();
+        };
+        img.onload = onFinish;
+        img.onerror = onFinish;
+        img.src = src;
+        if (img.complete) onFinish();
+      });
+    });
+
+    void Promise.all(imagePromises).then(() => {
+      if (!cancelled) setImagesLoaded(true);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [imageSources, images.length]);
+
+  useEffect(() => {
+    if (!imagesLoaded || !images.length || readySourceRef.current === sourceKey) return;
+    readySourceRef.current = sourceKey;
     onReadyRef.current?.();
-  }, [ready, sourceKey]);
+  }, [images.length, imagesLoaded, sourceKey]);
 
   useEffect(() => {
     let timeoutId: ReturnType<typeof setTimeout>;
@@ -188,6 +111,7 @@ const ZoomParallax = ({
       clearTimeout(timeoutId);
       timeoutId = setTimeout(() => setViewportWidth(window.innerWidth), 150);
     };
+
     window.addEventListener('resize', handleResize, { passive: true });
     return () => {
       clearTimeout(timeoutId);
@@ -195,29 +119,47 @@ const ZoomParallax = ({
     };
   }, []);
 
-  const isMobile = viewportWidth < 640;
+  const isMobile = useMemo(() => viewportWidth < 640, [viewportWidth]);
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ['start start', 'end end'],
   });
 
-  // A light spring: it smooths out mouse-wheel steps but stays close to the
-  // scroll position, so scrolling back up doesn't leave the zoom behind.
-  const smoothed = useSpring(scrollYProgress, {
-    stiffness: 160,
-    damping: 34,
-    mass: 0.35,
-    restDelta: 0.0005,
+  const easedProgress = useSpring(scrollYProgress, {
+    stiffness: 85,
+    damping: 18,
+    mass: 0.9,
   });
 
-  // The zoom completes at ZOOM_END, so the image sits full-screen for a moment
-  // before the section scrolls away, and when scrolling back the zoom-out starts
-  // only after the section has stuck in place.
-  const zoom = useTransform(smoothed, [0, ZOOM_END], [0, 1], {
-    clamp: true,
-    ease: easeInOutCubic,
-  });
+  const scaleDesktop3 = useTransform(easedProgress, [0, 1], [1, 3.2]);
+  const scaleDesktop4 = useTransform(easedProgress, [0, 1], [1, 4.1]);
+  const scaleDesktop45 = useTransform(easedProgress, [0, 1], [1, 4.8]);
+  const scaleDesktop5 = useTransform(easedProgress, [0, 1], [1, 5.4]);
+
+  const scaleMobile3 = useTransform(easedProgress, [0, 1], [1, 3.3]);
+  const scaleMobile4 = useTransform(easedProgress, [0, 1], [1, 3.8]);
+  const scaleMobile45 = useTransform(easedProgress, [0, 1], [1, 4.2]);
+  const scaleMobile5 = useTransform(easedProgress, [0, 1], [1, 4.8]);
+
+  const scales = useMemo(() => {
+    if (isMobile) {
+      return [scaleMobile3, scaleMobile4, scaleMobile45, scaleMobile4, scaleMobile45, scaleMobile5, scaleMobile4];
+    }
+    return [scaleDesktop3, scaleDesktop4, scaleDesktop45, scaleDesktop4, scaleDesktop45, scaleDesktop5, scaleDesktop4];
+  }, [
+    isMobile,
+    scaleDesktop3,
+    scaleDesktop4,
+    scaleDesktop45,
+    scaleDesktop5,
+    scaleMobile3,
+    scaleMobile4,
+    scaleMobile45,
+    scaleMobile5,
+  ]);
+
+  const showContent = imagesLoaded && images.length > 0;
 
   return (
     <div
@@ -225,21 +167,73 @@ const ZoomParallax = ({
       className={cn('relative', className)}
       style={{ height: `${isMobile ? mobileHeight : height}vh` }}
     >
-      <div className="sticky top-0 h-screen overflow-hidden">
-        {images.map((image, index) => (
-          <ParallaxLayer
-            key={image.id ?? image.src}
-            image={image}
-            index={index}
-            imageKey={imageKeys[index]}
-            zoom={zoom}
-            isMobile={isMobile}
-            ready={ready}
-            reduceMotion={reduceMotion}
-            onImageReady={onImageReady}
-          />
-        ))}
+      <div
+        className={cn('sticky top-0 h-screen overflow-hidden', !showContent && 'invisible')}
+        style={{
+          transform: 'translateZ(0)',
+          backfaceVisibility: 'hidden',
+          WebkitFontSmoothing: 'antialiased',
+        }}
+      >
+        {images.map(({ src, alt, id, highQualitySrc }, index) => {
+          const scale = scales[index % scales.length];
+          const positioningClass = positionClasses[index % positionClasses.length] || '';
+          const isMainImage = index === 0;
+          const imageSrc = isMainImage && highQualitySrc ? highQualitySrc : src;
+
+          return (
+            <motion.div
+              key={id ?? src}
+              style={{
+                scale,
+                transform: 'translateZ(0)',
+                willChange: 'transform',
+              }}
+              className={cn('absolute top-0 flex h-full w-full items-center justify-center', positioningClass)}
+            >
+              <div
+                className="relative h-[25vh] w-[25vw] overflow-hidden rounded-[2rem] shadow-2xl shadow-black/30"
+                style={{
+                  backfaceVisibility: 'hidden',
+                  WebkitFontSmoothing: 'antialiased',
+                  contain: 'layout style paint',
+                }}
+              >
+                <img
+                  src={imageSrc || '/placeholder.svg'}
+                  alt={alt || 'Jesné gallery parallax'}
+                  className="h-full w-full object-cover"
+                  loading={isMainImage ? 'eager' : 'lazy'}
+                  decoding={isMainImage ? 'sync' : 'async'}
+                  fetchPriority={isMainImage ? 'high' : 'auto'}
+                  style={{
+                    willChange: 'auto',
+                    imageRendering: 'auto',
+                  }}
+                />
+                {isMainImage && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse closest-side, transparent 50%, rgba(0, 0, 0, 0.78) 82%, #000 100%)',
+                    }}
+                  />
+                )}
+              </div>
+            </motion.div>
+          );
+        })}
       </div>
+
+      {!showContent && (
+        <div className="sticky top-0 flex h-screen items-center justify-center">
+          <div className="rounded-3xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+            {images.length ? 'Loading assets...' : 'Gallery shots will appear here once loaded from the server.'}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

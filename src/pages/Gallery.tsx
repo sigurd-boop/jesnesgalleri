@@ -25,6 +25,9 @@ const galleryFilterOptions = [
 type GalleryFilterKey = (typeof galleryFilterOptions)[number]['key'];
 
 type ParallaxImage = ZoomParallaxImage & { id: string };
+type DeviceOrientationConstructor = typeof DeviceOrientationEvent & {
+  requestPermission?: () => Promise<PermissionState>;
+};
 
 const GalleryPage = () => {
   const [items, setItems] = useState<GalleryItem[]>([]);
@@ -32,6 +35,8 @@ const GalleryPage = () => {
   const [activeFilter, setActiveFilter] = useState<GalleryFilterKey>('commercial');
   const [projectVisible, setProjectVisible] = useState(PROJECT_BATCH);
   const [parallaxReady, setParallaxReady] = useState(false);
+  const [motionTiltEnabled, setMotionTiltEnabled] = useState(false);
+  const [motionTiltMessage, setMotionTiltMessage] = useState('');
   const observerTargetRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -54,6 +59,37 @@ const GalleryPage = () => {
   useEffect(() => {
     setProjectVisible(PROJECT_BATCH);
   }, [activeFilter]);
+
+  const toggleMotionTilt = async () => {
+    if (motionTiltEnabled) {
+      setMotionTiltEnabled(false);
+      setMotionTiltMessage('Phone tilt is off.');
+      return;
+    }
+
+    if (typeof window.DeviceOrientationEvent === 'undefined') {
+      setMotionTiltMessage('Motion tilt is not supported by this browser.');
+      return;
+    }
+
+    const orientationConstructor = window.DeviceOrientationEvent as DeviceOrientationConstructor;
+
+    try {
+      if (typeof orientationConstructor.requestPermission === 'function') {
+        const permission = await orientationConstructor.requestPermission();
+        if (permission !== 'granted') {
+          setMotionTiltMessage('Motion access was not granted.');
+          return;
+        }
+      }
+
+      setMotionTiltEnabled(true);
+      setMotionTiltMessage('Tilt your phone gently to move the cards.');
+    } catch (error) {
+      console.error('Unable to request motion sensor access', error);
+      setMotionTiltMessage('Motion access failed. Check your browser settings.');
+    }
+  };
 
   const itemsByCategory = useMemo<ItemsByCategory>(() => {
     const base: ItemsByCategory = {
@@ -175,13 +211,23 @@ const GalleryPage = () => {
       </section>
 
       <section className="space-y-8 pt-5 pb-6 sm:pt-8 lg:pt-11 lg:pb-12">
-        <div className="relative left-1/2 w-screen -translate-x-1/2 transform">
-          <ZoomParallax
-            images={parallaxImages}
-            height={300}
-            mobileHeight={260}
-            onReady={() => setParallaxReady(true)}
-          />
+        <div className="hidden sm:block">
+          <div className="relative left-1/2 w-screen -translate-x-1/2 transform">
+            <ZoomParallax
+              images={parallaxImages}
+              height={160}
+              onReady={() => setParallaxReady(true)}
+            />
+          </div>
+        </div>
+        <div className="sm:hidden">
+          <div className="relative left-1/2 w-screen -translate-x-1/2 transform">
+            <ZoomParallax
+              images={parallaxImages}
+              height={140}
+              onReady={() => setParallaxReady(true)}
+            />
+          </div>
         </div>
       </section>
 
@@ -203,7 +249,25 @@ const GalleryPage = () => {
                 {label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => void toggleMotionTilt()}
+              aria-pressed={motionTiltEnabled}
+              className={cn(
+                'rounded-full px-6 py-3 text-xs font-semibold uppercase tracking-[0.25em] transition sm:text-sm',
+                motionTiltEnabled
+                  ? 'bg-slate-900 text-slate-950 shadow-lg shadow-black/20'
+                  : 'border border-slate-300 text-slate-600 hover:border-slate-600 hover:text-slate-900',
+              )}
+            >
+              {motionTiltEnabled ? 'Phone tilt on' : 'Enable motion tilt'}
+            </button>
           </div>
+          {motionTiltMessage && (
+            <p className="text-xs text-slate-500" aria-live="polite">
+              {motionTiltMessage}
+            </p>
+          )}
         </div>
 
         {loading ? (
@@ -223,6 +287,7 @@ const GalleryPage = () => {
                 title={card.title}
                 description={card.description}
                 images={card.images}
+                motionTiltEnabled={motionTiltEnabled}
                 actionLabel={
                   activeFilter === 'commercial'
                     ? 'Preview commission'
