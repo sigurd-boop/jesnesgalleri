@@ -187,6 +187,7 @@ const AdminDashboard = () => {
       imageStoragePath: item.imageStoragePath ?? null,
       galleryShots: item.galleryShots ?? [],
       galleryShotStoragePaths: item.galleryShotStoragePaths ?? [],
+      displayOrder: item.displayOrder ?? null,
     });
     setSuccessMessage(null);
     setPreviewFile(null);
@@ -203,6 +204,39 @@ const AdminDashboard = () => {
       galleryShots: prev.galleryShots?.filter((_, shotIndex) => shotIndex !== index) ?? [],
       galleryShotStoragePaths: prev.galleryShotStoragePaths?.filter((_, shotIndex) => shotIndex !== index) ?? [],
     }));
+  };
+
+  const handleGalleryShotMove = (index: number, direction: -1 | 1) => {
+    const shots = formState.galleryShots ?? [];
+    const targetIndex = index + direction;
+    const paths = formState.galleryShotStoragePaths ?? [];
+
+    if (targetIndex < 0 || targetIndex >= shots.length) {
+      return;
+    }
+
+    if (paths.length > 0 && paths.length !== shots.length) {
+      setError('Kan ikke endre bilderekkefølgen fordi lagringsstiene ikke matcher bildene.');
+      return;
+    }
+
+    setError(null);
+    setSuccessMessage(null);
+    setFormState((prev) => {
+      const nextShots = [...(prev.galleryShots ?? [])];
+      [nextShots[index], nextShots[targetIndex]] = [nextShots[targetIndex], nextShots[index]];
+
+      const nextPaths = [...(prev.galleryShotStoragePaths ?? [])];
+      if (nextPaths.length === nextShots.length) {
+        [nextPaths[index], nextPaths[targetIndex]] = [nextPaths[targetIndex], nextPaths[index]];
+      }
+
+      return {
+        ...prev,
+        galleryShots: nextShots,
+        galleryShotStoragePaths: nextPaths,
+      };
+    });
   };
 
   const handleGalleryShotFileChange = (files: FileList | null) => {
@@ -262,7 +296,7 @@ const AdminDashboard = () => {
           <Surface variant="subtle" className="border-dashed text-sm text-slate-600">
             <p>
               Ingen admin-adresser er konfigurert. Legg til en kommaseparert liste i
-              <code className="mx-2 rounded bg-slate-900/90 px-2 py-1 font-mono text-xs text-white">VITE_ADMIN_EMAILS</code>
+              <code className="mx-2 rounded bg-slate-200 px-2 py-1 font-mono text-xs text-white">VITE_ADMIN_EMAILS</code>
               for å begrense tilgangen.
             </p>
           </Surface>
@@ -278,7 +312,7 @@ const AdminDashboard = () => {
                 required
                 value={formState.title}
                 onChange={(event) => updateField('title', event.target.value)}
-                className="w-full rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-900 shadow-sm outline-none transition-colors focus:border-slate-400 focus:ring-1 focus:ring-slate-300"
+                className="w-full rounded-2xl border border-slate-200 bg-slate-100/80 px-4 py-3 text-sm text-slate-900 shadow-sm outline-none transition-colors focus:border-slate-400 focus:ring-1 focus:ring-slate-300"
               />
             </label>
             <label className="space-y-2">
@@ -286,7 +320,7 @@ const AdminDashboard = () => {
               <select
                 value={formState.category}
                 onChange={(event) => updateField('category', event.target.value as GalleryCategory)}
-                className="w-full appearance-none rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-900 shadow-sm outline-none transition-colors focus:border-slate-400 focus:ring-1 focus:ring-slate-300"
+                className="w-full appearance-none rounded-2xl border border-slate-200 bg-slate-100/80 px-4 py-3 text-sm text-slate-900 shadow-sm outline-none transition-colors focus:border-slate-400 focus:ring-1 focus:ring-slate-300"
               >
                 {galleryCategories.map((category) => (
                   <option key={category} value={category}>
@@ -309,7 +343,7 @@ const AdminDashboard = () => {
                   }))
                 }
                 placeholder="0"
-                className="w-full rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-900 shadow-sm outline-none transition-colors focus:border-slate-400 focus:ring-1 focus:ring-slate-300"
+                className="w-full rounded-2xl border border-slate-200 bg-slate-100/80 px-4 py-3 text-sm text-slate-900 shadow-sm outline-none transition-colors focus:border-slate-400 focus:ring-1 focus:ring-slate-300"
               />
             </label>
           </div>
@@ -320,14 +354,14 @@ const AdminDashboard = () => {
               value={formState.description}
               onChange={(event) => updateField('description', event.target.value)}
               rows={4}
-              className="w-full rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-900 shadow-sm outline-none transition-colors focus:border-slate-400 focus:ring-1 focus:ring-slate-300"
+              className="w-full rounded-2xl border border-slate-200 bg-slate-100/80 px-4 py-3 text-sm text-slate-900 shadow-sm outline-none transition-colors focus:border-slate-400 focus:ring-1 focus:ring-slate-300"
             />
           </label>
           <input type="hidden" value={formState.imageUrl ?? ''} readOnly />
           <div className="space-y-3">
             <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500">Forhåndsvisning (last opp)</span>
             {formState.imageUrl ? (
-              <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white/60 p-3">
+              <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-slate-100/60 p-3">
                 <img src={formState.imageUrl} alt="Preview" className="h-16 w-16 rounded-xl object-cover" />
                 <button
                   type="button"
@@ -347,19 +381,47 @@ const AdminDashboard = () => {
             {previewFile ? <Muted className="text-xs">Ny fil: {previewFile.name}</Muted> : null}
           </div>
           <div className="space-y-3">
-            <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500">Galleri-bilder</span>
+            <div className="space-y-1">
+              <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500">
+                Galleri-bilder · Zoom Parallax-rekkefølge
+              </span>
+              <Muted className="text-xs">Bruk pilene for å endre rekkefølgen. Lagre oppføringen for å publisere.</Muted>
+            </div>
             {formState.galleryShots?.length ? (
               <div className="grid gap-3 sm:grid-cols-3">
                 {formState.galleryShots.map((shot, index) => (
-                  <div key={`${shot}-${index}`} className="rounded-2xl border border-slate-200 bg-white/70 p-2">
+                  <div key={`${shot}-${index}`} className="rounded-2xl border border-slate-200 bg-slate-100/70 p-2">
                     <img src={shot} alt={`Galleri-bilde ${index + 1}`} className="h-32 w-full rounded-xl object-cover" />
-                    <button
-                      type="button"
-                      onClick={() => handleGalleryShotRemoval(index)}
-                      className="mt-2 w-full rounded-full border border-rose-300 px-3 py-1 text-[0.6rem] uppercase tracking-[0.3em] text-rose-600 transition hover:bg-rose-50"
-                    >
-                      Fjern bilde
-                    </button>
+                    <div className="mt-2 grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleGalleryShotMove(index, -1)}
+                        disabled={index === 0 || saving}
+                        aria-label={`Flytt bilde ${index + 1} opp`}
+                        title="Flytt tidligere i Zoom Parallax"
+                        className="rounded-full border border-slate-300 px-2 py-1 text-xs text-slate-600 transition hover:border-slate-400 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleGalleryShotMove(index, 1)}
+                        disabled={index === (formState.galleryShots?.length ?? 0) - 1 || saving}
+                        aria-label={`Flytt bilde ${index + 1} ned`}
+                        title="Flytt senere i Zoom Parallax"
+                        className="rounded-full border border-slate-300 px-2 py-1 text-xs text-slate-600 transition hover:border-slate-400 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleGalleryShotRemoval(index)}
+                        disabled={saving}
+                        className="rounded-full border border-rose-300 px-2 py-1 text-[0.6rem] uppercase tracking-[0.2em] text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        Fjern
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -368,7 +430,7 @@ const AdminDashboard = () => {
             )}
             <input type="file" accept="image/*" multiple onChange={(event) => handleGalleryShotFileChange(event.target.files)} />
             {galleryShotFiles.length ? (
-              <div className="space-y-1 rounded-2xl border border-slate-200 bg-white/70 p-3 text-xs text-slate-600">
+              <div className="space-y-1 rounded-2xl border border-slate-200 bg-slate-100/70 p-3 text-xs text-slate-600">
                 {galleryShotFiles.map((file, index) => (
                   <div key={`${file.name}-${index}`} className="flex items-center justify-between gap-2">
                     <span className="truncate">{file.name}</span>
@@ -388,7 +450,7 @@ const AdminDashboard = () => {
             <button
               type="submit"
               disabled={saving}
-              className="rounded-full bg-slate-900 px-6 py-2 text-sm font-semibold uppercase tracking-[0.3em] text-white transition-opacity hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-full bg-slate-900 px-6 py-2 text-sm font-semibold uppercase tracking-[0.3em] text-slate-950 transition-opacity hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isEditing ? 'Oppdater' : 'Legg til'} oppføring
             </button>
@@ -439,7 +501,7 @@ const AdminDashboard = () => {
               {items.map((item) => (
                 <li
                   key={item.id}
-                  className="rounded-[1.5rem] border border-slate-200 bg-white/80 p-4 shadow-[0_12px_30px_-25px_rgba(15,23,42,0.65)]"
+                  className="rounded-[1.5rem] border border-slate-200 bg-slate-100/80 p-4 shadow-[0_12px_30px_-25px_rgba(0,0,0,0.8)]"
                 >
                   <div className="flex items-center gap-4">
                     {item.imageUrl ? (

@@ -165,7 +165,7 @@ export const Floating3DCard = ({
             <button
               type="button"
               onClick={showPreview}
-              className="rounded-full border border-slate-300 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-slate-700 transition hover:bg-slate-900 hover:text-white"
+              className="rounded-full border border-slate-300 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-slate-700 transition hover:bg-slate-900 hover:text-slate-950"
             >
               {actionLabel}
             </button>

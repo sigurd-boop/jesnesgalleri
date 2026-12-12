@@ -123,7 +123,7 @@ const ScrollLogoCanvas = ({
       <Suspense
         fallback={
           <Html center>
-            <div className="rounded-full border border-slate-200/60 bg-white/90 px-4 py-2 text-xs uppercase tracking-[0.3em] text-slate-500">
+            <div className="rounded-full border border-slate-200/60 bg-slate-100/90 px-4 py-2 text-xs uppercase tracking-[0.3em] text-slate-500">
               Loading sculpture …
             </div>
           </Html>

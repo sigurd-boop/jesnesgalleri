@@ -19,7 +19,7 @@ export const GridPatternCard = ({
   return (
     <motion.div
       className={cn(
-        'overflow-hidden rounded-[30px] border border-white/60 bg-white/80 shadow-2xl',
+        'overflow-hidden rounded-[30px] border border-slate-300/60 bg-slate-100/80 shadow-2xl',
         className,
       )}
       initial={{ opacity: 0, y: 16 }}
@@ -36,7 +36,7 @@ export const GridPatternCard = ({
       >
         <div
           className={cn(
-            'relative h-full w-full bg-gradient-to-br from-white via-white/90 to-slate-100',
+            'relative h-full w-full bg-gradient-to-br from-slate-200 via-slate-100/90 to-slate-100',
             gradientClassName,
           )}
         >

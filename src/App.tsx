@@ -12,7 +12,7 @@ import './styles/header-hero.css';
 
 const navItems = [
   { to: '/', label: 'Gallery', type: 'internal' },
-  { to: '/shop', label: 'Shop', type: 'internal' },
+  // { to: '/shop', label: 'Shop', type: 'internal' },
   { to: '/contact', label: 'Contact', type: 'internal' },
 ];
 
@@ -21,7 +21,7 @@ const App = () => {
 
   return (
     <div className="min-h-screen bg-slate-100">
-      <header className="header-with-bg relative z-20 border-b border-white/60 bg-slate-100/95 backdrop-blur-sm shadow-[0_6px_18px_-14px_rgba(15,23,42,0.55)] supports-[backdrop-filter]:backdrop-blur">
+      <header className="header-with-bg relative z-20 border-b border-slate-300/60 bg-slate-100/95 backdrop-blur-sm shadow-[0_6px_18px_-14px_rgba(0,0,0,0.8)] supports-[backdrop-filter]:backdrop-blur">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-0 px-4 py-1 sm:px-6 sm:py-2">
           <button
             type="button"
@@ -41,7 +41,7 @@ const App = () => {
                     cn(
                       'rounded-full px-3 py-1.5 text-[0.58rem] font-medium uppercase tracking-[0.3em] text-slate-500 transition-all duration-200 sm:px-4 sm:py-2 sm:text-[0.7rem] sm:tracking-[0.35em]',
                       isActive
-                        ? 'bg-slate-900 text-white shadow-sm shadow-slate-900/10'
+                        ? 'bg-slate-900 text-slate-950 shadow-sm shadow-black/20'
                         : 'hover:text-slate-900'
                     )
                   }
@@ -73,7 +73,7 @@ const App = () => {
         </Routes>
       </main>
 
-      <footer className="border-t border-white/70 bg-white/70">
+      <footer className="border-t border-slate-300/60 bg-slate-100/70">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-6 py-8 text-xs uppercase tracking-[0.35em] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Jesnes Gallery</p>
           <p>Gallery</p>

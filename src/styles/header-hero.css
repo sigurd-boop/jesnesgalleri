@@ -8,7 +8,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background-image: var(--header-bg-image, linear-gradient(130deg, #e2e8f0, #f8fafc));
+  background-image: var(--header-bg-image, linear-gradient(130deg, #171717, #0a0a0a));
   background-size: cover;
   background-position: center;
   opacity: 0.45;
@@ -22,6 +22,6 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, rgba(248, 250, 252, 0.7), rgba(248, 250, 252, 0));
+  background: linear-gradient(180deg, rgba(10, 10, 10, 0.75), rgba(10, 10, 10, 0));
   pointer-events: none;
 }

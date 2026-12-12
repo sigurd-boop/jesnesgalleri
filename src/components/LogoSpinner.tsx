@@ -174,10 +174,10 @@ const LogoSpinner = ({ className }: { className?: string }) => {
       {/* Loading overlay - shows before Canvas is visible */}
       {!shouldUseFallback && (!logoReady || pending > 0) ? (
         <div
-          className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-100"
           aria-hidden="true"
         >
-          <div className="rounded-full border border-slate-200/60 bg-white/90 px-4 py-2 text-xs uppercase tracking-[0.3em] text-slate-500">
+          <div className="rounded-full border border-slate-200/60 bg-slate-100/90 px-4 py-2 text-xs uppercase tracking-[0.3em] text-slate-500">
             Loading logo …
           </div>
         </div>

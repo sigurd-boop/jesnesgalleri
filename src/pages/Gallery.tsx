@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
-import { Surface } from '../components/Bits';
+import { Eyebrow, Surface } from '../components/Bits';
 import { Floating3DCard } from '../components/Floating3DCard';
 import { cn } from '../lib/cn';
 import {
@@ -8,7 +8,6 @@ import {
   type GalleryCategory,
   type GalleryItem,
 } from '../lib/galleryRepository';
-import TypingAnimation from '../components/ui/typing-animation';
 import ZoomParallax, { type ZoomParallaxImage } from '../components/ui/ZoomParallax';
 
 
@@ -32,6 +31,7 @@ const GalleryPage = () => {
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState<GalleryFilterKey>('commercial');
   const [projectVisible, setProjectVisible] = useState(PROJECT_BATCH);
+  const [parallaxReady, setParallaxReady] = useState(false);
   const observerTargetRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -148,28 +148,40 @@ const GalleryPage = () => {
 
   const visibleCards = filteredCards.slice(0, projectVisible);
 
+  // The intro text waits until the parallax images are loaded and showing.
+  // If there is nothing to show, it appears as soon as loading ends.
+  const introVisible = parallaxReady || (!loading && parallaxImages.length === 0);
+
   return (
-    <div className="space-y-16">
-      <section className="space-y-8 pt-6 pb-2 sm:pt-10 sm:pb-4 animate-fade-in-up">
-        <div className="mx-auto max-w-5xl px-4 text-center sm:px-6">
-          <TypingAnimation
-            text="More than a hundred projects delivered, each documented in 4k film, from the first blast to the last line."
-            duration={65}
-            className="text-[0.78rem] leading-relaxed tracking-[0.12em] text-slate-600 sm:text-sm md:text-base md:tracking-[0.16em]"
-          />
+    <div className="space-y-16 -mt-10 sm:mt-0">
+      <section
+        className={cn(
+          'space-y-8 pt-0 pb-2 sm:pt-4 sm:pb-4 transition-all duration-1000 ease-out motion-reduce:transition-none',
+          introVisible ? 'translate-y-0 opacity-100 delay-500' : 'translate-y-3 opacity-0',
+        )}
+      >
+        <div className="mx-auto max-w-5xl space-y-4 px-4 text-center sm:px-6">
+          <Eyebrow>gallery</Eyebrow>
+          <p className="mx-auto max-w-4xl text-balance text-2xl font-semibold leading-relaxed tracking-tight bg-gradient-to-r from-[#f1f1f1] via-[#8a8a8a] to-[#e5e5e5] bg-clip-text text-transparent sm:text-3xl">
+            More than a hundred projects delivered, each documented in 4k film, from the first blast to the last line.
+          </p>
+          <p className="mt-8 text-xs font-medium uppercase tracking-[0.3em] text-slate-500">
+            Scroll to explore
+            <span aria-hidden="true" className="ml-2 inline-block motion-safe:animate-bounce">
+              ↓
+            </span>
+          </p>
         </div>
       </section>
 
       <section className="space-y-8 pt-5 pb-6 sm:pt-8 lg:pt-11 lg:pb-12">
-        <div className="hidden sm:block">
-          <div className="relative left-1/2 w-screen -translate-x-1/2 transform">
-            <ZoomParallax images={parallaxImages} height={160} />
-          </div>
-        </div>
-        <div className="sm:hidden">
-          <div className="relative left-1/2 w-screen -translate-x-1/2 transform">
-            <ZoomParallax images={parallaxImages} height={140} />
-          </div>
+        <div className="relative left-1/2 w-screen -translate-x-1/2 transform">
+          <ZoomParallax
+            images={parallaxImages}
+            height={300}
+            mobileHeight={260}
+            onReady={() => setParallaxReady(true)}
+          />
         </div>
       </section>
 
@@ -184,7 +196,7 @@ const GalleryPage = () => {
                 className={cn(
                   'rounded-full px-6 py-3 text-xs font-semibold uppercase tracking-[0.25em] transition sm:text-sm',
                   activeFilter === key
-                    ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/20'
+                    ? 'bg-slate-900 text-slate-950 shadow-lg shadow-black/20'
                     : 'border border-slate-300 text-slate-600 hover:border-slate-600 hover:text-slate-900',
                 )}
               >

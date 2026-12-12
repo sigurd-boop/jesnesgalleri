@@ -87,7 +87,7 @@ const PaintDudeSpinner = () => (
       <Suspense
         fallback={
           <Html center>
-            <div className="rounded-full border border-slate-200/60 bg-white/80 px-4 py-2 text-xs uppercase tracking-[0.3em] text-slate-500">
+            <div className="rounded-full border border-slate-200/60 bg-slate-100/80 px-4 py-2 text-xs uppercase tracking-[0.3em] text-slate-500">
               Loading sculpt …
             </div>
           </Html>
@@ -275,9 +275,9 @@ const ProductPreviewSection = ({
   };
 
   return (
-    <Surface className="space-y-8 border-white bg-white/95 p-8 shadow-xl shadow-slate-900/5">
+    <Surface className="space-y-8 border-slate-300/50 bg-slate-100/95 p-8 shadow-xl shadow-black/30">
       <div className="flex flex-col gap-6 lg:flex-row">
-        <div className="relative flex-1 overflow-hidden rounded-[2.5rem] border border-slate-100 bg-white">
+        <div className="relative flex-1 overflow-hidden rounded-[2.5rem] border border-slate-200 bg-slate-100">
           <img
             src={images[index]?.secure_url ?? fallbackImage}
             alt={product.name}
@@ -332,7 +332,7 @@ const ProductPreviewSection = ({
           </div>
 
           {description.length ? (
-            <div className="space-y-3 rounded-2xl border border-slate-100 bg-white/70 p-4 text-sm leading-relaxed text-slate-600">
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-100/70 p-4 text-sm leading-relaxed text-slate-600">
               {description.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}
@@ -354,7 +354,7 @@ const ProductPreviewSection = ({
                 href={`https://jesne.bigcartel.com${product.url}`}
                 target="_blank"
                 rel="noreferrer"
-                className="bg-slate-900 px-6 text-white"
+                className="bg-slate-900 px-6 text-slate-950"
               >
                 Checkout on BigCartel
               </ButtonLink>

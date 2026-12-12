@@ -53,7 +53,7 @@ const ShopProductCard = ({
   const coverImage = product.images?.[0]?.secure_url;
 
   return (
-    <div className="flex h-full flex-col gap-6 rounded-[36px] border border-white/50 bg-white/80 p-6 shadow-lg shadow-slate-900/5">
+    <div className="flex h-full flex-col gap-6 rounded-[36px] border border-slate-300/50 bg-slate-100/80 p-6 shadow-lg shadow-black/30">
       <div className="space-y-2">
           <p className="text-xs uppercase tracking-[0.35em] text-slate-400">Jesné drop</p>
         <h3 className="text-2xl font-semibold text-slate-900">{product.name}</h3>
@@ -64,7 +64,7 @@ const ShopProductCard = ({
         <button
           type="button"
           onClick={onPreview}
-          className="group overflow-hidden rounded-[30px] border border-white/70 bg-white/70"
+          className="group overflow-hidden rounded-[30px] border border-slate-300/50 bg-slate-100/70"
         >
           <img
             src={coverImage}
@@ -75,7 +75,7 @@ const ShopProductCard = ({
         </button>
       ) : null}
 
-      <div className="rounded-[30px] border border-slate-200/70 bg-white/70 p-5">
+      <div className="rounded-[30px] border border-slate-200/70 bg-slate-100/70 p-5">
         <ul className="space-y-3 text-sm text-slate-600">
           {features.map((feature) => (
             <li key={`${product.id}-${feature}`} className="flex items-start gap-3">
@@ -108,7 +108,7 @@ const ShopProductCard = ({
             href={`https://jesne.bigcartel.com${product.url}`}
             target="_blank"
             rel="noreferrer"
-            className="rounded-full bg-slate-900 px-6 py-2 text-center text-xs uppercase tracking-[0.3em] text-white transition hover:bg-slate-800"
+            className="rounded-full bg-slate-900 px-6 py-2 text-center text-xs uppercase tracking-[0.3em] text-slate-950 transition hover:bg-slate-800"
           >
             Open in shop
           </ButtonLink>

@@ -34,8 +34,8 @@ export const Surface = forwardRef<HTMLDivElement, SurfaceProps>(
       className={cn(
         'rounded-[2rem] border p-8 shadow-[0_20px_60px_-40px_rgba(15,23,42,0.45)] backdrop-blur-sm',
         variant === 'soft'
-          ? 'border-slate-200/80 bg-white/80'
-          : 'border-slate-200/40 bg-white/40',
+          ? 'border-slate-300/60 bg-slate-200/80'
+          : 'border-slate-300/40 bg-slate-200/40',
         className,
       )}
     />
@@ -55,8 +55,8 @@ export const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(
       className={cn(
         'inline-flex items-center justify-center gap-2 rounded-full px-6 py-2 text-sm font-medium tracking-[0.2em] transition-colors',
         tone === 'primary'
-          ? 'bg-slate-900 text-white hover:bg-slate-700'
-          : 'border border-slate-300 bg-white/70 text-slate-700 hover:border-slate-400 hover:text-slate-900',
+          ? 'bg-slate-900 text-slate-950 hover:bg-slate-700'
+          : 'border border-slate-300 bg-slate-100/70 text-slate-700 hover:border-slate-400 hover:text-slate-900',
         className,
       )}
     />

@@ -105,14 +105,14 @@ const ModelCanvas = ({ modelPath, animated = true, onHomeClick }: ModelCanvasPro
     <ModelErrorBoundary
       resetKey={modelPath}
       fallback={
-        <Surface className="flex h-80 w-full items-center justify-center bg-white/60 text-center text-sm text-slate-500">
+        <Surface className="flex h-80 w-full items-center justify-center bg-slate-100/60 text-center text-sm text-slate-500">
           Could not find the model. Drop a GLB file in <code className="font-mono text-xs">public/models</code> and update
           the gallery configuration.
         </Surface>
       }
     >
       <Surface 
-        className="h-80 w-full overflow-hidden border-slate-200/80 bg-white/80 p-0 cursor-pointer transition-opacity hover:opacity-80"
+        className="h-80 w-full overflow-hidden border-slate-200/80 bg-slate-100/80 p-0 cursor-pointer transition-opacity hover:opacity-80"
         onClick={onHomeClick}
         role="button"
         tabIndex={0}
